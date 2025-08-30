@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dosa Token System</title>
+  <script>
+    let tokenCount = 0;
+    let tokens = [];
+
+    // Load saved data on startup
+    window.onload = function() {
+      let saved = localStorage.getItem("dosaTokens");
+      if (saved) {
+        let parsed = JSON.parse(saved);
+        tokens = parsed.tokens;
+        tokenCount = parsed.tokenCount;
+        renderTokens();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem("dosaTokens", JSON.stringify({
+        tokens: tokens,
+        tokenCount: tokenCount
+      }));
+    }
+
+    function issueToken() {
+      let name = document.getElementById("customerName").value.trim();
+      let dosa = document.getElementById("dosaType").value.trim();
+      let payment = document.getElementById("paymentStatus").checked;
+
+      if (!name || !dosa) {
+        alert("Enter customer name and dosa type.");
+        return;
+      }
+
+      tokenCount++;
+      let token = "T" + tokenCount.toString().padStart(3, '0');
+      tokens.push({id: token, name: name, dosa: dosa, payment: payment, ready: false});
+
+      document.getElementById("customerName").value = "";
+      document.getElementById("dosaType").value = "";
+      document.getElementById("paymentStatus").checked = false;
+
+      saveData();
+      renderTokens();
+    }
+
+    function markReady(id) {
+      let token = tokens.find(t => t.id === id);
+      token.ready = true;
+      saveData();
+      renderTokens();
+
+      let audio = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+      audio.play();
+      alert("Dosa ready for " + token.name + " (Token " + token.id + ")");
+    }
+
+    function deleteToken(id) {
+      if (confirm("Are you sure you want to delete token " + id + "?")) {
+        tokens = tokens.filter(t => t.id !== id);
+        saveData();
+        renderTokens();
+      }
+    }
+
+    function clearAllTokens() {
+      if (confirm("Are you sure you want to clear ALL tokens?")) {
+        tokens = [];
+        tokenCount = 0;
+        saveData();
+        renderTokens();
+      }
+    }
+
+    function renderTokens() {
+      let issuedList = document.getElementById("issued");
+      let readyList = document.getElementById("ready");
+      issuedList.innerHTML = "";
+      readyList.innerHTML = "";
+
+      tokens.forEach(t => {
+        let paymentStatus = t.payment ? "✅ Paid" : "❌ Not Paid";
+
+        if (!t.ready) {
+          issuedList.innerHTML += `<li>
+            <strong>${t.id}</strong> - ${t.name} (${t.dosa}) | ${paymentStatus}
+            <button onclick="markReady('${t.id}')">Mark Ready</button>
+            <button onclick="deleteToken('${t.id}')">❌ Delete</button>
+          </li>`;
+        } else {
+          readyList.innerHTML += `<li>
+            <strong>${t.id}</strong> - ${t.name} (${t.dosa}) | ${paymentStatus} ✅ Ready
+            <button onclick="deleteToken('${t.id}')">❌ Delete</button>
+          </li>`;
+        }
+      });
+    }
+  </script>
+</head>
+<body style="font-family: Arial; padding:20px;">
+  <h1>Dosa Token System 🍽️</h1>
+
+  <label>Customer Name:</label>
+  <input type="text" id="customerName" placeholder="Enter name" />
+
+  <label>Dosa Type:</label>
+  <input type="text" id="dosaType" placeholder="e.g., Masala, Onion, Plain" />
+
+  <label>
+    <input type="checkbox" id="paymentStatus" /> Payment Done
+  </label>
+
+  <button onclick="issueToken()">Assign Token</button>
+  <button onclick="clearAllTokens()">⚠️ Clear All Tokens</button>
+
+  <h2>Waiting Tokens</h2>
+  <ul id="issued"></ul>
+
+  <h2>Ready for Pickup</h2>
+  <ul id="ready"></ul>
+</body>
+</html>
